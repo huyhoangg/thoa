@@ -1,0 +1,14 @@
+# Ảnh/video gốc dung lượng lớn — bản nén đã nằm trong assets/
+20261206_*.jpg
+20261206_*.mp4
+
+# Working material của impeccable — không ship
+.impeccable/
+
+# Tài liệu nội bộ
+PRODUCT.md
+DESIGN.md
+
+.claude/
+AGENTS.md
+CLAUDE.md
