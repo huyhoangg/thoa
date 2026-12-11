@@ -74,6 +74,7 @@
     aspect-ratio:9/5.6;max-height:56px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;gap:5px;
     font-size:clamp(11px,1.1vw,15px);font-weight:300;position:relative;
+    min-width:0;
   }
   .cal>button{
     appearance:none;background:none;border-top:0;border-left:0;color:inherit;font-family:inherit;
@@ -90,6 +91,8 @@
   html.js .circled-e.circled{animation:draw 1.6s cubic-bezier(.65,0,.3,1) forwards;}
   @keyframes draw{to{stroke-dashoffset:0;}}
   .note23{position:absolute;left:50%;bottom:-9px;transform:translateX(-58%) rotate(-4deg);font-size:16px;font-weight:600;color:var(--red);white-space:nowrap;}
+  .note23.edge-r{left:auto;right:-2px;transform:rotate(-4deg);transform-origin:right bottom;}
+  .note23.edge-l{left:2px;transform:rotate(-4deg);transform-origin:left bottom;}
   .today{flex-direction:column;gap:3px;}
   .today .dot{width:5px;height:5px;border-radius:50%;background:var(--red);}
   .today .t-label{font-size:7px;font-weight:700;letter-spacing:.16em;color:var(--red);}
@@ -225,6 +228,7 @@
   }
   .lightbox.is-open{opacity:1;}
   .lightbox[hidden]{display:none;}
+  .lightbox:focus{outline:none;}
   .lb-img{
     max-width:92vw;max-height:74vh;object-fit:contain;border-radius:2px;
     box-shadow:0 24px 64px rgba(0,0,0,.5);
@@ -260,6 +264,7 @@
     border-radius:10px 10px 0 0;
     padding:22px clamp(18px,4vw,32px) calc(20px + env(safe-area-inset-bottom));
     transform:translateY(28px);transition:transform .25s cubic-bezier(.65,0,.3,1);
+    outline:none;
   }
   .daysheet.is-open .ds-card{transform:translateY(0);}
   .ds-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;}
@@ -328,7 +333,7 @@
     .cal{margin-top:14px;}
     .cal>div{max-height:44px;}
     .cal>button{max-height:44px;}
-    .note23{font-size:13px;bottom:-6px;}
+    .note23{font-size:11px;bottom:-6px;}
     .open-right{padding-top:20px;}
     .photo{max-width:220px;aspect-ratio:1/1;}
     .magnet.red{left:24px;} .magnet.ink{right:24px;}
@@ -339,8 +344,11 @@
     .s-g{aspect-ratio:4/3;}
     .entry{padding-top:44px;padding-bottom:44px;}
     footer{padding-bottom:20px;}
-    /* lịch hero trên điện thoại: nút lướt tháng nhỏ lại cho vừa hàng */
-    .month{flex-wrap:wrap;gap:8px;}
+    /* lịch hero trên điện thoại: hàng tháng co lại cho vừa một dòng */
+    .month{flex-wrap:nowrap;gap:6px;}
+    .m-word{font-size:12px;letter-spacing:.2em;}
+    .m-num{font-size:clamp(72px,24vw,110px);}
+    .m-year{font-size:clamp(28px,9vw,42px);-webkit-text-stroke-width:1.5px;}
     .mnav{width:29px;height:29px;}
   }
   @media (prefers-reduced-motion:reduce){
@@ -383,7 +391,7 @@
         <svg viewBox="0 0 60 44" aria-hidden="true">
           <ellipse cx="30" cy="22" rx="26" ry="17" pathLength="100" transform="rotate(-4 30 22)"/>
         </svg>
-        <span class="note23 hand">chụp rất nhiều ảnh</span>
+        <span class="note23 hand edge-r">chụp rất nhiều ảnh</span>
       </div>
       <div>7</div><div>8</div><div>9</div><div>10</div>
       <div class="today"><span class="dot"></span>11<span class="t-label" aria-hidden="true">HÔM NAY</span></div>
@@ -569,7 +577,7 @@
 </nav>
 
 <!-- ======= LIGHTBOX XEM ẢNH TOÀN MÀN HÌNH ======= -->
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh" hidden>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh" hidden tabindex="-1">
   <img class="lb-img" src="" alt="">
   <p class="lb-count label"></p>
   <button class="lb-close" type="button" aria-label="Đóng xem ảnh">
@@ -585,7 +593,7 @@
 
 <!-- ======= TỜ DÁN THEO NGÀY: XEM & DÁN ẢNH ======= -->
 <div class="daysheet" id="daysheet" role="dialog" aria-modal="true" aria-label="Ảnh theo ngày" hidden>
-  <div class="ds-card">
+  <div class="ds-card" tabindex="-1">
     <div class="ds-head">
       <span class="ds-date">11.12.2026<svg viewBox="0 0 120 60" aria-hidden="true"><ellipse class="circled-e" cx="60" cy="30" rx="56" ry="24" pathLength="100" transform="rotate(-2 60 30)"/></svg></span>
       <span class="ds-count label"></span>
@@ -699,7 +707,9 @@
       box.hidden = false;
       requestAnimationFrame(function(){ box.classList.add('is-open'); });
       document.body.style.overflow = 'hidden';
-      btnClose.focus();
+      // Focus cả khung thay vì nút X — tránh khoanh đỏ focus-visible hiện ra
+      // ngay khi mở, đồng thời vẫn đưa bàn phím vào trong dialog.
+      box.focus({ preventScroll: true });
     }
     function close(){
       box.classList.remove('is-open');
@@ -798,13 +808,15 @@
       for (i = 1; i <= total; i++) {
         var k = keyOf(view.y, view.m, i);
         var isToday = i === now.getDate() && view.m === now.getMonth() && view.y === now.getFullYear();
+        var col = (lead + i - 1) % 7;
         var cls = 'day' + (isToday ? ' today' : '') + (MEMORIES[k] ? ' d23' : '');
         var inner = isToday
           ? '<span class="dot" aria-hidden="true"></span>' + i + '<span class="t-label" aria-hidden="true">HÔM NAY</span>'
           : i;
         if (MEMORIES[k]) {
+          var noteCls = 'note23 hand' + (col === 6 ? ' edge-r' : col === 0 ? ' edge-l' : '');
           inner += '<svg viewBox="0 0 60 44" aria-hidden="true"><ellipse cx="30" cy="22" rx="26" ry="17" pathLength="100" transform="rotate(-4 30 22)"/></svg>'
-                 + '<span class="note23 hand">' + MEMORIES[k] + '</span>';
+                 + '<span class="' + noteCls + '">' + MEMORIES[k] + '</span>';
         }
         var n = (drive.byDate[k] || []).length;
         if (n && !isToday) inner += '<span class="dot" aria-hidden="true"></span>';
@@ -884,6 +896,7 @@
     var dsEmpty = sheet.querySelector('.ds-empty');
     var dsStatus = sheet.querySelector('.ds-status');
     var dsClose = sheet.querySelector('.ds-close');
+    var dsCard = sheet.querySelector('.ds-card');
     var dsAdd = document.getElementById('ds-add');
     var dsFile = document.getElementById('ds-file');
     var curKey = null, lastFocus = null;
@@ -941,7 +954,8 @@
         dsEllipse.classList.add('circled');
       });
       document.body.style.overflow = 'hidden';
-      dsClose.focus();
+      // Focus cả tấm tờ dán thay vì nút X — tránh khoanh đỏ focus-visible.
+      dsCard.focus({ preventScroll: true });
     }
     function closeSheet(){
       sheet.classList.remove('is-open');
