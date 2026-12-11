@@ -55,16 +55,30 @@
     font-size:clamp(42px,6.2vw,88px);font-weight:800;line-height:.9;
     color:transparent;-webkit-text-stroke:2px var(--ink);
   }
+  .mnav{
+    flex:none;align-self:center;width:34px;height:34px;border-radius:50%;
+    border:1px solid var(--line);background:transparent;color:var(--gray-strong);
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:background .15s,color .15s,border-color .15s;padding:0;
+  }
+  .mnav:hover{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+  .mnav svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   .cal{
     margin-top:clamp(18px,3.6vh,34px);
     display:grid;grid-template-columns:repeat(7,1fr);
     border-top:1px solid var(--line);border-left:1px solid var(--line);
   }
-  .cal>div{
+  .cal>div,.cal>button{
     aspect-ratio:9/5.6;max-height:56px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;gap:5px;
     font-size:clamp(11px,1.1vw,15px);font-weight:300;position:relative;
   }
+  .cal>button{
+    appearance:none;background:none;border:0;color:inherit;font-family:inherit;
+    cursor:pointer;transition:background .15s;padding:0;
+  }
+  @media(hover:hover){.cal>button:hover{background:rgba(200,52,42,.07);}}
+  .cal>button:active{background:rgba(200,52,42,.14);}
   .cal .wd{aspect-ratio:auto;height:30px;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--gray);}
   .cal .out{color:var(--gray);font-weight:300;}
   .d23 svg{position:absolute;left:50%;top:50%;width:64px;height:46px;transform:translate(-50%,-54%);overflow:visible;pointer-events:none;}
@@ -228,6 +242,59 @@
   .lb-close:focus-visible,.lb-prev:focus-visible,.lb-next:focus-visible{outline:2px solid var(--paper);outline-offset:3px;}
   .shot img{cursor:zoom-in;}
 
+  /* ---------- tờ dán theo ngày: xem & dán ảnh ---------- */
+  .daysheet{
+    position:fixed;inset:0;z-index:70;
+    display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(28,26,23,.45);
+    opacity:0;transition:opacity .25s ease-out;
+  }
+  .daysheet.is-open{opacity:1;}
+  .daysheet[hidden]{display:none;}
+  .ds-card{
+    width:100%;max-width:720px;max-height:86vh;min-height:280px;
+    display:flex;flex-direction:column;
+    background:var(--paper);border:1px solid var(--ink);border-bottom:0;
+    border-radius:10px 10px 0 0;
+    padding:22px clamp(18px,4vw,32px) calc(20px + env(safe-area-inset-bottom));
+    transform:translateY(28px);transition:transform .25s cubic-bezier(.65,0,.3,1);
+  }
+  .daysheet.is-open .ds-card{transform:translateY(0);}
+  .ds-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;}
+  .ds-date{
+    position:relative;display:inline-block;white-space:nowrap;
+    font-size:clamp(26px,3.4vw,34px);font-weight:800;letter-spacing:-.02em;
+  }
+  .ds-date svg{position:absolute;inset:-14px -22px;width:calc(100% + 44px);height:calc(100% + 28px);overflow:visible;pointer-events:none;}
+  .ds-count{color:var(--gray-strong);}
+  .ds-close{
+    margin-left:auto;align-self:center;
+    border:0;background:transparent;color:var(--gray-strong);cursor:pointer;padding:0;
+    width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+    transition:color .15s;
+  }
+  .ds-close:hover{color:var(--ink);}
+  .ds-close svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;}
+  .ds-grid{
+    flex:1 1 auto;min-height:0;overflow-y:auto;
+    margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;
+  }
+  .ds-grid img{
+    width:100%;aspect-ratio:1;object-fit:cover;border-radius:2px;
+    background:#e9e5db;cursor:zoom-in;
+    box-shadow:0 6px 16px rgba(28,26,23,.12);
+  }
+  .ds-grid[hidden],.ds-empty[hidden]{display:none;}
+  .ds-empty{
+    flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;
+    margin-top:16px;border:2px dashed rgba(200,52,42,.5);border-radius:2px;
+    color:var(--gray-strong);font-size:21px;padding:20px;
+  }
+  .ds-actions{margin-top:18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  .ds-actions .btn{margin-top:0;padding:12px 18px;}
+  .ds-status{font-size:12px;color:var(--gray-strong);letter-spacing:.04em;}
+  .ds-status.is-err{color:var(--red);}
+
   /* ---------- responsive ---------- */
   @media (max-width:1100px){
     .open{grid-template-columns:1fr;min-height:0;}
@@ -269,13 +336,18 @@
     .s-g{aspect-ratio:4/3;}
     .entry{padding-top:44px;padding-bottom:44px;}
     footer{padding-bottom:20px;}
+    /* lịch hero trên điện thoại: nút lướt tháng nhỏ lại cho vừa hàng */
+    .month{flex-wrap:wrap;gap:8px;}
+    .mnav{width:29px;height:29px;}
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto;}
     .d23 ellipse,.circled-e{animation:none;stroke-dashoffset:0;}
     .tab.is-active .tab-ring ellipse{animation:none;stroke-dashoffset:0;}
     .lightbox{transition:none;}
-    .btn,.mrow,.tab{transition:none;}
+    .daysheet{transition:none;}
+    .ds-card{transition:none;}
+    .btn,.mrow,.tab,.mnav,.cal>button{transition:none;}
   }
 </style>
 </head>
@@ -286,30 +358,39 @@
   <span class="label">In từ tháng 05 · Năm 2024</span>
 </header>
 
-<!-- ======= TRANG MỞ: THÁNG 05/2024 ======= -->
-<section class="open" id="lich" data-spy="lich" aria-label="Trang lịch tháng 5 năm 2024">
+<!-- ======= TRANG MỞ: LỊCH THÁNG HIỆN TẠI ======= -->
+<section class="open" id="lich" data-spy="lich" aria-label="Lịch tháng hiện tại — chọn một ngày để xem hoặc dán ảnh">
   <div class="open-left">
     <div class="month">
+      <button class="mnav" type="button" id="m-prev" aria-label="Xem tháng trước">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>
+      </button>
       <span class="m-word">THÁNG</span>
-      <span class="m-num">05</span>
-      <span class="m-year">2024</span>
+      <span class="m-num">12</span>
+      <span class="m-year">2026</span>
+      <button class="mnav" type="button" id="m-next" aria-label="Xem tháng sau">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg>
+      </button>
     </div>
-    <div class="cal" role="img" aria-label="Lưới tháng 5 năm 2024, ngày 23 được khoanh đỏ — ngày đầu tiên; ngày 02 tháng 6 có chấm đỏ đánh dấu hôm nay">
+    <div class="cal" aria-label="Lịch tháng 12 năm 2026 — chọn một ngày để xem hoặc dán ảnh">
       <div class="wd">T2</div><div class="wd">T3</div><div class="wd">T4</div><div class="wd">T5</div><div class="wd">T6</div><div class="wd">T7</div><div class="wd">CN</div>
-      <div></div><div></div><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div>
-      <div>6</div><div>7</div><div>8</div><div>9</div><div>10</div><div>11</div><div>12</div>
-      <div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div>
-      <div>20</div><div>21</div><div>22</div>
-      <div class="d23">23
+      <div class="out">30</div>
+      <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+      <div class="d23">6
         <svg viewBox="0 0 60 44" aria-hidden="true">
           <ellipse cx="30" cy="22" rx="26" ry="17" pathLength="100" transform="rotate(-4 30 22)"/>
         </svg>
-        <span class="note23 hand">ngày đầu tiên ♥</span>
+        <span class="note23 hand">chụp rất nhiều ảnh</span>
       </div>
-      <div>24</div><div>25</div><div>26</div>
-      <div>27</div><div>28</div><div>29</div><div>30</div><div>31</div>
+      <div>7</div><div>8</div><div>9</div><div>10</div>
+      <div class="today"><span class="dot"></span>11<span class="t-label" aria-hidden="true">HÔM NAY</span></div>
+      <div>12</div><div>13</div>
+      <div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div><div>20</div>
+      <div>21</div><div>22</div><div>23</div><div>24</div><div>25</div><div>26</div><div>27</div>
+      <div>28</div><div>29</div><div>30</div><div>31</div>
       <div class="out">01</div>
-      <div class="out today"><span class="dot"></span>02<span class="t-label" aria-hidden="true">HÔM NAY</span></div>
+      <div class="out">02</div>
+      <div class="out">03</div>
     </div>
   </div>
 
@@ -499,6 +580,27 @@
   </button>
 </div>
 
+<!-- ======= TỜ DÁN THEO NGÀY: XEM & DÁN ẢNH ======= -->
+<div class="daysheet" id="daysheet" role="dialog" aria-modal="true" aria-label="Ảnh theo ngày" hidden>
+  <div class="ds-card">
+    <div class="ds-head">
+      <span class="ds-date">11.12.2026<svg viewBox="0 0 120 60" aria-hidden="true"><ellipse class="circled-e" cx="60" cy="30" rx="56" ry="24" pathLength="100" transform="rotate(-2 60 30)"/></svg></span>
+      <span class="ds-count label"></span>
+      <button class="ds-close" type="button" aria-label="Đóng">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="ds-grid" hidden></div>
+    <p class="ds-empty hand" hidden>chưa có ảnh ngày này —<br>dán lên nhé.</p>
+    <div class="ds-actions">
+      <button class="btn" type="button" id="ds-add">Dán ảnh lên ngày này <span class="arrow">↑</span></button>
+      <input type="file" id="ds-file" accept="image/*" multiple hidden>
+      <p class="ds-status" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
 <script>
   // Vòng đỏ vẽ tay khi cuộn tới — một motip chuyển động duy nhất của trang.
   (function(){
@@ -560,10 +662,18 @@
     var items = [];
     var idx = 0, lastFocus = null;
 
-    document.querySelectorAll('.shot img.frame, .photo').forEach(function(el, i){
+    // Gom ảnh tĩnh của trang; mỗi lần mở đọc lại src hiện tại (ảnh ghim có thể
+    // đã được thay bằng ảnh mới nhất từ Drive).
+    var lbEls = [];
+    document.querySelectorAll('.shot img.frame, .photo').forEach(function(el){
       if (el.closest('video')) return;
-      items.push({ src: el.currentSrc || el.src, alt: el.alt });
-      el.addEventListener('click', function(){ open(i); });
+      lbEls.push(el);
+      el.addEventListener('click', function(){
+        var list = lbEls.map(function(e2){
+          return { src: e2.currentSrc || e2.src, alt: e2.alt };
+        });
+        openList(list, lbEls.indexOf(el));
+      });
     });
 
     function render(){
@@ -574,6 +684,12 @@
       btnNext.disabled = idx === items.length - 1;
       img.style.transform = '';
     }
+    function openList(list, i){
+      items = list;
+      open(i);
+    }
+    // Mở lightbox với một danh sách ảnh bất kỳ (tờ dán theo ngày dùng cái này).
+    window.htLightbox = { open: openList };
     function open(i){
       idx = i; lastFocus = document.activeElement;
       render();
@@ -631,6 +747,254 @@
       else if (Math.abs(dy) > Math.abs(dx) && dy > 90) close();
       else render();
     });
+  })();
+</script>
+
+<!-- ======= LỊCH THEO THÁNG + DÁN ẢNH LÊN NGÀY ======= -->
+<script>
+  (function(){
+    var CFG = window.HT_CONFIG || {};
+    var cal = document.querySelector('.cal');
+    var numEl = document.querySelector('.open .m-num');
+    var yearEl = document.querySelector('.open .m-year');
+    var btnPrev = document.getElementById('m-prev');
+    var btnNext = document.getElementById('m-next');
+    if (!cal || !numEl || !yearEl) return;
+
+    var WD = ['T2','T3','T4','T5','T6','T7','CN'];
+    var DOW = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+    // Ngày kỷ niệm có sẵn trên trang — khoanh đỏ khi lướt tới đúng tháng.
+    var MEMORIES = {
+      '2024-05-23': 'ngày đầu tiên ♥',
+      '2026-12-06': 'chụp rất nhiều ảnh'
+    };
+
+    var now = new Date();
+    var view = { y: now.getFullYear(), m: now.getMonth() };
+
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function keyOf(y, m, d){ return y + '-' + pad(m + 1) + '-' + pad(d); }
+
+    // Ảnh theo ngày, tải từ Google Drive qua Apps Script (config.js).
+    var drive = { byDate: {}, latest: null };
+    function thumb(id, sz){ return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=' + sz; }
+
+    /* ---- vẽ lịch tháng đang xem ---- */
+    function renderCal(){
+      numEl.textContent = pad(view.m + 1);
+      yearEl.textContent = view.y;
+      cal.setAttribute('aria-label', 'Lịch tháng ' + (view.m + 1) + ' năm ' + view.y + ' — chọn một ngày để xem hoặc dán ảnh');
+      var html = WD.map(function(w){ return '<div class="wd">' + w + '</div>'; }).join('');
+      var lead = (new Date(view.y, view.m, 1).getDay() + 6) % 7; // tuần bắt đầu thứ Hai
+      var total = new Date(view.y, view.m + 1, 0).getDate();
+      var i;
+      for (i = 0; i < lead; i++) html += '<div class="out"></div>';
+      for (i = 1; i <= total; i++) {
+        var k = keyOf(view.y, view.m, i);
+        var isToday = i === now.getDate() && view.m === now.getMonth() && view.y === now.getFullYear();
+        var cls = 'day' + (isToday ? ' today' : '') + (MEMORIES[k] ? ' d23' : '');
+        var inner = isToday
+          ? '<span class="dot" aria-hidden="true"></span>' + i + '<span class="t-label" aria-hidden="true">HÔM NAY</span>'
+          : i;
+        if (MEMORIES[k]) {
+          inner += '<svg viewBox="0 0 60 44" aria-hidden="true"><ellipse cx="30" cy="22" rx="26" ry="17" pathLength="100" transform="rotate(-4 30 22)"/></svg>'
+                 + '<span class="note23 hand">' + MEMORIES[k] + '</span>';
+        }
+        var n = (drive.byDate[k] || []).length;
+        if (n && !isToday) inner += '<span class="dot" aria-hidden="true"></span>';
+        var label = 'Ngày ' + i + ' tháng ' + (view.m + 1) + ' năm ' + view.y
+                  + (n ? ', có ' + n + ' ảnh' : '')
+                  + (MEMORIES[k] ? ', ngày kỷ niệm' : '');
+        html += '<button type="button" class="' + cls + '" data-date="' + k + '" aria-label="' + label + '">' + inner + '</button>';
+      }
+      var tail = (7 - (lead + total) % 7) % 7;
+      for (i = 0; i < tail; i++) html += '<div class="out">' + pad(i + 1) + '</div>';
+      cal.innerHTML = html;
+    }
+
+    function stepMonth(d){
+      view.m += d;
+      if (view.m < 0) { view.m = 11; view.y--; }
+      if (view.m > 11) { view.m = 0; view.y++; }
+      renderCal();
+    }
+    btnPrev.addEventListener('click', function(){ stepMonth(-1); });
+    btnNext.addEventListener('click', function(){ stepMonth(1); });
+
+    cal.addEventListener('click', function(e){
+      var b = e.target.closest('button.day');
+      if (b) openSheet(b.getAttribute('data-date'));
+    });
+
+    /* ---- danh sách ảnh từ Drive ---- */
+    function groupList(list){
+      var by = {};
+      (list || []).forEach(function(f){
+        if (String(f.type || '').indexOf('image/') !== 0) return;
+        if (!f.date) return;
+        (by[f.date] = by[f.date] || []).push(f);
+      });
+      Object.keys(by).forEach(function(k){
+        by[k].sort(function(a, b){ return a.name < b.name ? -1 : 1; });
+      });
+      return by;
+    }
+    function updateLatest(){
+      var keys = Object.keys(drive.byDate).sort();
+      if (!keys.length) { drive.latest = null; return; }
+      var last = drive.byDate[keys[keys.length - 1]];
+      drive.latest = last[last.length - 1];
+      var img = document.querySelector('.open-right .photo');
+      if (img) {
+        img.src = thumb(drive.latest.id, 'w1200');
+        img.alt = 'Ảnh mới nhất hai bạn dán lên lịch';
+        var cap = document.querySelector('.open-right .caption');
+        if (cap) cap.textContent = 'Ảnh mới nhất — dán thẳng từ trang này';
+      }
+    }
+    function loadDrive(){
+      if (!CFG.UPLOAD_URL) return;
+      fetch(CFG.UPLOAD_URL, { cache: 'no-store' })
+        .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function(list){
+          drive.byDate = groupList(list);
+          updateLatest();
+          renderCal();
+          renderSheet();
+        })
+        .catch(function(){ /* chưa kết nối được — lịch vẫn xem được */ });
+    }
+
+    /* ---- tờ dán theo ngày ---- */
+    var sheet = document.getElementById('daysheet');
+    var dsDate = sheet.querySelector('.ds-date');
+    var dsEllipse = sheet.querySelector('.ds-date ellipse');
+    var dsCount = sheet.querySelector('.ds-count');
+    var dsGrid = sheet.querySelector('.ds-grid');
+    var dsEmpty = sheet.querySelector('.ds-empty');
+    var dsStatus = sheet.querySelector('.ds-status');
+    var dsClose = sheet.querySelector('.ds-close');
+    var dsAdd = document.getElementById('ds-add');
+    var dsFile = document.getElementById('ds-file');
+    var curKey = null, lastFocus = null;
+
+    function human(k){
+      var p = k.split('-');
+      var d = new Date(+p[0], +p[1] - 1, +p[2]);
+      return DOW[d.getDay()] + ' · ' + p[2] + '.' + p[1] + '.' + p[0];
+    }
+    function setStatus(msg, isErr){
+      dsStatus.textContent = msg || '';
+      dsStatus.classList.toggle('is-err', !!isErr);
+    }
+    function renderSheet(){
+      if (!curKey) return;
+      var items = drive.byDate[curKey] || [];
+      dsGrid.innerHTML = '';
+      items.forEach(function(f, i){
+        var im = document.createElement('img');
+        im.src = thumb(f.id, 'w600');
+        im.alt = 'Ảnh ' + (i + 1) + ' — ' + human(curKey);
+        im.loading = 'lazy';
+        im.addEventListener('click', function(){
+          var list = items.map(function(g){
+            return { src: thumb(g.id, 'w1600'), alt: 'Ảnh — ' + human(curKey) };
+          });
+          if (window.htLightbox) window.htLightbox.open(list, i);
+        });
+        dsGrid.appendChild(im);
+      });
+      dsGrid.hidden = !items.length;
+      dsEmpty.hidden = !!items.length;
+      dsCount.textContent = items.length ? items.length + ' ảnh' : 'Chưa có ảnh';
+    }
+    function openSheet(k){
+      curKey = k;
+      lastFocus = document.activeElement;
+      dsDate.firstChild.nodeValue = human(k);
+      dsEllipse.classList.remove('circled');
+      setStatus('');
+      renderSheet();
+      sheet.hidden = false;
+      requestAnimationFrame(function(){
+        sheet.classList.add('is-open');
+        dsEllipse.getBoundingClientRect(); // ép reflow để vòng đỏ vẽ lại từ đầu
+        dsEllipse.classList.add('circled');
+      });
+      document.body.style.overflow = 'hidden';
+      dsClose.focus();
+    }
+    function closeSheet(){
+      sheet.classList.remove('is-open');
+      document.body.style.overflow = '';
+      var done = function(){ sheet.hidden = true; };
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) done();
+      else setTimeout(done, 250);
+      if (lastFocus) lastFocus.focus();
+    }
+    dsClose.addEventListener('click', closeSheet);
+    sheet.addEventListener('click', function(e){ if (e.target === sheet) closeSheet(); });
+    document.addEventListener('keydown', function(e){
+      if (sheet.hidden) return;
+      if (e.key === 'Escape') closeSheet();
+    });
+
+    /* ---- dán ảnh lên ngày đang mở ---- */
+    dsAdd.addEventListener('click', function(){
+      if (!CFG.UPLOAD_URL || !CFG.UPLOAD_KEY) {
+        setStatus('Chưa kết nối Google Drive — xem SETUP.md để bật tính năng này.', true);
+        return;
+      }
+      dsFile.click();
+    });
+    dsFile.addEventListener('change', function(){
+      var files = Array.prototype.slice.call(dsFile.files || []);
+      dsFile.value = '';
+      if (files.length) uploadSeq(files, 0);
+    });
+    function uploadSeq(files, i){
+      if (i >= files.length) { setStatus('Đã dán xong ' + files.length + ' ảnh.'); return; }
+      var f = files[i];
+      if (f.size > 20 * 1024 * 1024) {
+        setStatus('Ảnh "' + f.name + '" quá 20MB — bỏ qua.', true);
+        uploadSeq(files, i + 1);
+        return;
+      }
+      setStatus('Đang dán ' + (i + 1) + '/' + files.length + ' ảnh lên lịch…');
+      var fr = new FileReader();
+      fr.onload = function(){
+        fetch(CFG.UPLOAD_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            key: CFG.UPLOAD_KEY,
+            name: curKey + '-' + Date.now() + '-' + f.name.replace(/[^\w.()-]+/g, '_'),
+            type: f.type || 'image/jpeg',
+            data: String(fr.result).split(',')[1] || ''
+          })
+        }).then(function(r){ return r.json(); }).then(function(res){
+          if (!res || !res.ok) throw new Error((res && res.error) || 'lỗi không rõ');
+          var arr = drive.byDate[curKey] = drive.byDate[curKey] || [];
+          arr.push({ id: res.id, name: curKey + '-' + Date.now() + '-' + f.name, type: f.type || 'image/jpeg', date: curKey });
+          arr.sort(function(a, b){ return a.name < b.name ? -1 : 1; });
+          updateLatest();
+          renderCal();
+          renderSheet();
+          uploadSeq(files, i + 1);
+        }).catch(function(err){
+          setStatus('Không dán được ảnh — thử lại nhé. (' + err.message + ')', true);
+        });
+      };
+      fr.onerror = function(){ setStatus('Không đọc được file ảnh.', true); };
+      fr.readAsDataURL(f);
+    }
+
+    /* ---- "Hôm nay" ở cuối trang luôn đúng ngày ---- */
+    var todayNum = document.querySelector('.today-block .num');
+    if (todayNum) todayNum.textContent = pad(now.getDate()) + '.' + pad(now.getMonth() + 1) + '.' + now.getFullYear();
+
+    renderCal();
+    loadDrive();
   })();
 </script>
 </body>

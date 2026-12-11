@@ -8,6 +8,10 @@
 # Tài liệu nội bộ
 PRODUCT.md
 DESIGN.md
+SETUP.md
+
+# Cred cục bộ — không commit
+auth.txt
 
 .claude/
 AGENTS.md
