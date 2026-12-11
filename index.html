@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Hoàng &amp; Thoa — Lịch kỷ niệm</title>
 <meta name="description" content="Cuốn lịch kỷ niệm của Hoàng và Thoa — bên nhau từ 23.05.2024. Mỗi khoảnh khắc là một ngày được khoanh đỏ.">
 <meta name="theme-color" content="#f6f4ef">
@@ -27,6 +27,7 @@
     background:var(--paper); color:var(--ink);
     font-family:'Be Vietnam Pro',sans-serif;
     line-height:1.55; -webkit-font-smoothing:antialiased;
+    touch-action:manipulation;
   }
   ::selection{background:rgba(200,52,42,.16);}
   :focus-visible{outline:2px solid var(--red);outline-offset:3px;}
@@ -74,7 +75,7 @@
     font-size:clamp(11px,1.1vw,15px);font-weight:300;position:relative;
   }
   .cal>button{
-    appearance:none;background:none;border:0;color:inherit;font-family:inherit;
+    appearance:none;background:none;border-top:0;border-left:0;color:inherit;font-family:inherit;
     cursor:pointer;transition:background .15s;padding:0;
   }
   @media(hover:hover){.cal>button:hover{background:rgba(200,52,42,.07);}}
@@ -777,7 +778,10 @@
 
     // Ảnh theo ngày, tải từ Google Drive qua Apps Script (config.js).
     var drive = { byDate: {}, latest: null };
-    function thumb(id, sz){ return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=' + sz; }
+    function thumb(f, sz){
+      return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(f.id) + '&sz=' + sz
+           + (f.rk ? '&resourcekey=' + encodeURIComponent(f.rk) : '');
+    }
 
     /* ---- vẽ lịch tháng đang xem ---- */
     function renderCal(){
@@ -846,7 +850,7 @@
       drive.latest = last[last.length - 1];
       var img = document.querySelector('.open-right .photo');
       if (img) {
-        img.src = thumb(drive.latest.id, 'w1200');
+        img.src = thumb(drive.latest, 'w1200');
         img.alt = 'Ảnh mới nhất hai bạn dán lên lịch';
         var cap = document.querySelector('.open-right .caption');
         if (cap) cap.textContent = 'Ảnh mới nhất — dán thẳng từ trang này';
@@ -893,12 +897,12 @@
       dsGrid.innerHTML = '';
       items.forEach(function(f, i){
         var im = document.createElement('img');
-        im.src = thumb(f.id, 'w600');
+        im.src = thumb(f, 'w600');
         im.alt = 'Ảnh ' + (i + 1) + ' — ' + human(curKey);
         im.loading = 'lazy';
         im.addEventListener('click', function(){
           var list = items.map(function(g){
-            return { src: thumb(g.id, 'w1600'), alt: 'Ảnh — ' + human(curKey) };
+            return { src: thumb(g, 'w1600'), alt: 'Ảnh — ' + human(curKey) };
           });
           if (window.htLightbox) window.htLightbox.open(list, i);
         });
@@ -975,7 +979,7 @@
         }).then(function(r){ return r.json(); }).then(function(res){
           if (!res || !res.ok) throw new Error((res && res.error) || 'lỗi không rõ');
           var arr = drive.byDate[curKey] = drive.byDate[curKey] || [];
-          arr.push({ id: res.id, name: curKey + '-' + Date.now() + '-' + f.name, type: f.type || 'image/jpeg', date: curKey });
+          arr.push({ id: res.id, name: curKey + '-' + Date.now() + '-' + f.name, type: f.type || 'image/jpeg', date: curKey, rk: res.rk || '' });
           arr.sort(function(a, b){ return a.name < b.name ? -1 : 1; });
           updateLatest();
           renderCal();
