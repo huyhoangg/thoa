@@ -22,12 +22,12 @@
     --gray:#706a5e; --gray-strong:#5f594d; --line:#d8d3c8;
   }
   *{margin:0;padding:0;box-sizing:border-box;}
-  html{scroll-behavior:smooth;}
+  html{scroll-behavior:smooth;overflow-x:clip;}
   body{
     background:var(--paper); color:var(--ink);
     font-family:'Be Vietnam Pro',sans-serif;
     line-height:1.55; -webkit-font-smoothing:antialiased;
-    touch-action:manipulation;
+    touch-action:manipulation; overflow-x:clip;
   }
   ::selection{background:rgba(200,52,42,.16);}
   :focus-visible{outline:2px solid var(--red);outline-offset:3px;}
@@ -48,6 +48,7 @@
     display:grid;grid-template-columns:62% 38%;
     padding:clamp(24px,4vh,44px) clamp(20px,4vw,56px) clamp(36px,5vh,56px);
     min-height:calc(100vh - 58px);
+    min-height:calc(100svh - 58px);
   }
   .month{display:flex;align-items:baseline;gap:clamp(10px,1.6vw,22px);}
   .m-word{font-size:clamp(15px,1.8vw,26px);font-weight:600;letter-spacing:.3em;}
@@ -323,9 +324,10 @@
     .mrow:active{background:rgba(28,26,23,.06);}
 
     /* --- bố cục điện thoại --- */
-    .open{padding:20px 16px 22px;min-height:calc(100vh - 96px);}
+    .open{padding:20px 16px 22px;min-height:calc(100vh - 96px);min-height:calc(100svh - 96px);}
     .cal{margin-top:14px;}
     .cal>div{max-height:44px;}
+    .cal>button{max-height:44px;}
     .note23{font-size:13px;bottom:-6px;}
     .open-right{padding-top:20px;}
     .photo{max-width:220px;aspect-ratio:1/1;}
@@ -852,6 +854,10 @@
       if (img) {
         img.src = thumb(drive.latest, 'w1200');
         img.alt = 'Ảnh mới nhất hai bạn dán lên lịch';
+        img.onerror = function(){
+          img.onerror = null;
+          setTimeout(function(){ img.src = thumb(drive.latest, 'w1200') + '&cb=' + Date.now(); }, 2000);
+        };
         var cap = document.querySelector('.open-right .caption');
         if (cap) cap.textContent = 'Ảnh mới nhất — dán thẳng từ trang này';
       }
@@ -900,6 +906,15 @@
         im.src = thumb(f, 'w600');
         im.alt = 'Ảnh ' + (i + 1) + ' — ' + human(curKey);
         im.loading = 'lazy';
+        // Ảnh mới upload: thumbnail của Google đôi khi chưa sinh xong — thử lại vài lần.
+        im.addEventListener('error', function(){
+          var tries = +(im.dataset.retry || 0);
+          if (tries >= 3) return;
+          im.dataset.retry = tries + 1;
+          setTimeout(function(){
+            im.src = thumb(f, 'w600') + '&cb=' + Date.now();
+          }, 1500 + tries * 1500);
+        });
         im.addEventListener('click', function(){
           var list = items.map(function(g){
             return { src: thumb(g, 'w1600'), alt: 'Ảnh — ' + human(curKey) };
@@ -984,6 +999,8 @@
           updateLatest();
           renderCal();
           renderSheet();
+          var imgs = dsGrid.querySelectorAll('img');
+          if (imgs.length) imgs[imgs.length - 1].scrollIntoView({ block: 'nearest' });
           uploadSeq(files, i + 1);
         }).catch(function(err){
           setStatus('Không dán được ảnh — thử lại nhé. (' + err.message + ')', true);
