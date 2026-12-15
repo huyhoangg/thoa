@@ -277,6 +277,15 @@
     margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
   }
   .ds-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#f3f4f6;cursor:zoom-in;}
+  .ds-thumb{position:relative;}
+  .ds-del{
+    position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;
+    border:0;background:rgba(17,24,39,.55);color:#fff;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;padding:0;transition:background .15s;
+  }
+  .ds-del:hover{background:rgba(220,38,38,.8);}
+  .ds-del svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;}
+  .ds-del[disabled]{opacity:.5;cursor:default;}
   .ds-grid[hidden],.ds-empty[hidden]{display:none;}
   .ds-empty{
     flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;
@@ -339,7 +348,7 @@
     .view{animation:none;}
     .progress .fill{transition:none;}
     .lightbox,.daysheet,.ds-card{transition:none;}
-    .tab,.nav-btn,.ds-add,.ds-close{transition:none;}
+    .tab,.nav-btn,.ds-add,.ds-close,.ds-del{transition:none;}
   }
 </style>
 </head>
@@ -898,6 +907,8 @@
     if (!curKey) return;
     var items = drive.byDate[curKey] || [];
     dsGrid.innerHTML = '';    items.forEach(function(f, i){
+      var wrap = document.createElement('div');
+      wrap.className = 'ds-thumb';
       var im = document.createElement('img');
       im.src = thumb(f, 'w600');
       im.alt = 'Ảnh ' + (i + 1) + ' — ' + human(curKey);
@@ -909,7 +920,30 @@
         });
         window.htLightbox.open(list, i);
       });
-      dsGrid.appendChild(im);
+      // nút xoá nhanh trên từng ảnh
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'ds-del';
+      del.setAttribute('aria-label', 'Xoá ảnh ' + (i + 1) + ' khỏi Drive');
+      del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0l1 13a1 1 0 0 0 1 .9h6a1 1 0 0 0 1-.9L18 7M10 11v6M14 11v6"/></svg>';
+      del.addEventListener('click', function(){
+        if (!window.confirm('Xoá ảnh này khỏi Drive? Không thể hoàn tác.')) return;
+        del.disabled = true;
+        fetch(CFG.UPLOAD_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ key: CFG.UPLOAD_KEY, action: 'delete', id: f.id })
+        }).then(function(r){ return r.json(); }).then(function(res){
+          if (!res || !res.ok) throw new Error((res && res.error) || 'lỗi không rõ');
+          removeEverywhere(f.id);
+        }).catch(function(err){
+          del.disabled = false;
+          setStatus('Không xoá được — thử lại nhé. (' + err.message + ')', true);
+        });
+      });
+      wrap.appendChild(im);
+      wrap.appendChild(del);
+      dsGrid.appendChild(wrap);
     });
     dsGrid.hidden = !items.length;
     dsEmpty.hidden = !!items.length;
