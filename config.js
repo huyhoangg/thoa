@@ -10,8 +10,9 @@ window.HT_CONFIG = {
   // URL Apps Script nhận góp ý (để trống thì tắt)
   FEEDBACK_URL: "",
   // ===== KỶ NIỆM & MỐC =====
-  // Thêm một mốc = thêm một dòng ở đây, trang tự hiện ở 3 tab
-  // (Lịch: chấm hồng · Kỷ niệm: dòng timeline · Đếm ngày: danh sách).
+  // Danh sách BAN ĐẦU — khi Drive chưa có dữ liệu. Sau đó hãy thêm/xoá kỷ niệm
+  // ngay trên trang (tab Kỷ niệm → nút ＋); danh sách sẽ lưu lên Drive và
+  // config này không còn được dùng nữa.
   // Ảnh của ngày đó tự ghim nếu có ảnh tĩnh trong assets/ hoặc ảnh dán trên Drive cùng ngày.
   // date dạng "YYYY-MM-DD"; note có thể bỏ; mốc tương lai tự tô "chưa tới".
   MEMORIES: [

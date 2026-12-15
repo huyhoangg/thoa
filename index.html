@@ -289,6 +289,35 @@
   .ds-status{font-size:12px;font-weight:500;color:var(--gray);}
   .ds-status.is-err{color:var(--pink-deep);}
 
+  /* ---------- nút thêm kỷ niệm ---------- */
+  .view-head .ms-add{margin-left:auto;align-self:center;}
+  .ms-add{
+    flex:none;width:34px;height:34px;border-radius:50%;
+    border:1px solid var(--line);background:var(--card);color:var(--pink-deep);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:background .15s;box-shadow:var(--shadow-card);padding:0;
+  }
+  .ms-add:hover{background:var(--tint);}
+  .ms-add svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;}
+
+  /* ---------- tờ thêm kỷ niệm ---------- */
+  .mem-form{display:flex;flex-direction:column;gap:14px;margin-top:16px;}
+  .mem-form .fld label{display:block;font-size:12px;font-weight:600;color:var(--gray);margin-bottom:5px;}
+  .mem-form input[type="date"],.mem-form input[type="text"]{
+    width:100%;font-family:inherit;font-size:15px;font-weight:500;color:var(--ink);
+    padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fafafa;
+    outline:none;transition:border-color .15s;
+  }
+  .mem-form input:focus{border-color:var(--pink);}
+
+  /* ---------- nút xoá kỷ niệm ---------- */
+  .tl-del{
+    display:inline-block;margin-top:7px;border:0;background:none;padding:2px 0;cursor:pointer;
+    font-family:inherit;font-size:12px;font-weight:600;color:var(--gray-light);
+    transition:color .15s;
+  }
+  .tl-del:hover{color:var(--pink-deep);}
+
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto;}
     .view{animation:none;}
@@ -365,6 +394,9 @@
     <div class="view-head">
       <h1>Kỷ niệm</h1>
       <span class="sub">từ 23.05.2024</span>
+      <button class="ms-add" type="button" id="ms-add" aria-label="Thêm kỷ niệm">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
     </div>
     <div class="tl" id="tl"></div>
   </section>
@@ -429,9 +461,38 @@
       <p class="ds-status" role="status"></p>
     </div>
   </div>
+<!-- ================= TỜ THÊM KỶ NIỆM ================= -->
+<div class="daysheet" id="memsheet" role="dialog" aria-modal="true" aria-label="Thêm kỷ niệm" hidden>
+  <div class="ds-card" tabindex="-1">
+    <div class="ds-grab" aria-hidden="true"></div>
+    <div class="ds-head">
+      <span class="ds-date">Kỷ niệm mới</span>
+      <button class="ds-close" type="button" aria-label="Đóng">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <form class="mem-form" id="mem-form" novalidate>
+      <div class="fld">
+        <label for="mem-date">Ngày</label>
+        <input type="date" id="mem-date" required>
+      </div>
+      <div class="fld">
+        <label for="mem-title">Tên kỷ niệm</label>
+        <input type="text" id="mem-title" maxlength="60" placeholder="vd: Lần đầu đi biển" required>
+      </div>
+      <div class="fld">
+        <label for="mem-note">Ghi chú — không bắt buộc</label>
+        <input type="text" id="mem-note" maxlength="120" placeholder="một dòng nhật ký nhỏ">
+      </div>
+      <div class="ds-actions">
+        <button class="ds-add" type="submit">Lưu kỷ niệm</button>
+        <p class="ds-status" role="status"></p>
+      </div>
+    </form>
+  </div>
 </div>
 </div>
-
+</div>
 <script src="config.js"></script>
 <script>
 (function(){
@@ -462,6 +523,71 @@
   ]).slice().sort(function(a, b){ return a.date < b.date ? -1 : 1; });
   var MEMORIES = {};
   MEM_LIST.forEach(function(m){ MEMORIES[m.date] = true; });
+
+  // Kỷ niệm thêm từ trang được lưu thành file __memories-*.js trên Drive.
+  // config.js chỉ là danh sách ban đầu khi Drive chưa có gì.
+  var memFiles = [];          // các file kỷ niệm tìm thấy trên Drive
+  var memFromDrive = false;   // đã nạp thành công danh sách từ Drive chưa
+
+  function sortByDate(list){
+    return list.slice().sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  }
+  function applyMemories(list){
+    MEM_LIST = sortByDate((list || []).filter(function(m){
+      return m && m.date && m.title;
+    }).map(function(m){
+      return { date: String(m.date), title: String(m.title), note: String(m.note || '') };
+    }));
+    MEMORIES = {};
+    MEM_LIST.forEach(function(m){ MEMORIES[m.date] = true; });
+    renderCal();
+    renderMsList();
+    renderKyniem();
+  }
+  // Nạp danh sách kỷ niệm từ file trên Drive qua thẻ <script> (không vướng CORS)
+  function loadMemoriesFile(f){
+    var s = document.createElement('script');
+    s.src = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(f.id)
+          + (f.rk ? '&resourcekey=' + encodeURIComponent(f.rk) : '')
+          + '&cb=' + Date.now();
+    s.onload = function(){
+      s.remove();
+      var arr = window.HT_DRIVE_MEMORIES;
+      if (Array.isArray(arr)) {
+        memFromDrive = true;
+        applyMemories(arr);
+      }
+    };
+    s.onerror = function(){ s.remove(); };
+    document.head.appendChild(s);
+  }
+  function saveMemories(next, done){
+    if (!CFG.UPLOAD_URL || !CFG.UPLOAD_KEY) {
+      done(false, 'Chưa kết nối Google Drive — xem SETUP.md để bật tính năng này.');
+      return;
+    }
+    if (memFiles.length && !memFromDrive) {
+      done(false, 'Chưa tải được kỷ niệm đã lưu — thử tải lại trang để tránh mất dữ liệu.');
+      return;
+    }
+    var payload = 'window.HT_DRIVE_MEMORIES=' + JSON.stringify(sortByDate(next)) + ';';
+    fetch(CFG.UPLOAD_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        key: CFG.UPLOAD_KEY,
+        name: '__memories-' + Date.now() + '.js',
+        type: 'text/javascript',
+        data: btoa(unescape(encodeURIComponent(payload)))
+      })
+    }).then(function(r){ return r.json(); }).then(function(res){
+      if (!res || !res.ok) throw new Error((res && res.error) || 'lỗi không rõ');
+      applyMemories(next);
+      done(true);
+    }).catch(function(err){
+      done(false, 'Không lưu được — thử lại nhé. (' + err.message + ')');
+    });
+  }
 
   function esc(s){
     return String(s).replace(/[&<>"]/g, function(c){
@@ -547,7 +673,7 @@
   var msNext100 = new Date(START.getTime() + next100 * 864e5);
 
   /* ================= danh sách kỷ niệm ở tab Đếm ngày ================= */
-  (function(){
+  function renderMsList(){
     var todayKey = dkey(today0);
     var rows = [
       { cls:'soon', t:'Kỷ niệm ' + next100.toLocaleString('vi-VN') + ' ngày', d:fmt(dkey(msNext100)), side:'còn ' + (next100 - DAYS) + ' ngày' }
@@ -563,7 +689,7 @@
         + '<span class="ms-side">' + r.side + '</span></a></li>';
     });
     document.getElementById('ms-list').innerHTML = html;
-  })();
+  }
 
   /* ================= nguồn ảnh Drive ================= */
   var drive = { byDate: {}, latest: null };
@@ -654,6 +780,7 @@
             ? '<span class="tl-side">' + (items.length - nv) + ' ảnh' + (nv ? ' · ' + nv + ' video' : '') + '</span>'
               + '<div class="tl-photos" id="tl-ph-' + m.date + '"></div>'
             : '<div class="tl-empty">chưa có ảnh ngày này — dán vào tab Lịch nhé.</div>')
+        + '<button class="tl-del" type="button" data-date="' + m.date + '" aria-label="Xoá kỷ niệm ' + esc(m.title) + '">xoá</button>'
         + '</div>';
     });
     // mốc 1.000 ngày — tính tự động
@@ -677,6 +804,21 @@
         if (p.type !== 'video' && p.drive) armRetry(b.querySelector('img'), p.src);
         b.addEventListener('click', function(){ openMedia(p); });
         box.appendChild(b);
+      });
+    });
+    // nút xoá từng kỷ niệm
+    tl.querySelectorAll('.tl-del').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var k = btn.getAttribute('data-date');
+        var m = MEM_LIST.filter(function(x){ return x.date === k; })[0];
+        if (!m) return;
+        if (!window.confirm('Xoá kỷ niệm "' + m.title + '"? Ảnh dán trên Drive vẫn giữ nguyên.')) return;
+        saveMemories(
+          MEM_LIST.filter(function(x){ return x.date !== k; }),
+          function(ok, msg){
+            if (!ok) window.alert(msg);
+          }
+        );
       });
     });
   }
@@ -794,8 +936,7 @@
       return;
     }
     dsFile.click();
-  });
-  dsFile.addEventListener('change', function(){
+  });  dsFile.addEventListener('change', function(){
     var files = Array.prototype.slice.call(dsFile.files || []);
     dsFile.value = '';
     if (files.length) uploadSeq(files, 0);
@@ -842,6 +983,70 @@
     fr.readAsDataURL(f);
   }
 
+  /* ---- tờ thêm kỷ niệm ---- */
+  var memSheet = document.getElementById('memsheet');
+  var memForm = document.getElementById('mem-form');
+  var memDate = document.getElementById('mem-date');
+  var memTitle = document.getElementById('mem-title');
+  var memNote = document.getElementById('mem-note');
+  var memStatus = memSheet.querySelector('.ds-status');
+  var memCard = memSheet.querySelector('.ds-card');
+  var memLastFocus = null;
+
+  function setMemStatus(msg, isErr){
+    memStatus.textContent = msg || '';
+    memStatus.classList.toggle('is-err', !!isErr);
+  }
+  document.getElementById('ms-add').addEventListener('click', function(){
+    if (memSheet.hidden) {
+      memLastFocus = document.activeElement;
+      memDate.value = dkey(today0);
+      memTitle.value = '';
+      memNote.value = '';
+      setMemStatus('');
+      memSheet.hidden = false;
+      requestAnimationFrame(function(){ memSheet.classList.add('is-open'); });
+      document.body.style.overflow = 'hidden';
+      memTitle.focus({ preventScroll: true });
+    }
+  });
+  function closeMemSheet(){
+    memSheet.classList.remove('is-open');
+    document.body.style.overflow = '';
+    var done = function(){ memSheet.hidden = true; };
+    if (reduce) done();
+    else setTimeout(done, 240);
+    if (memLastFocus) memLastFocus.focus();
+  }
+  memSheet.querySelector('.ds-close').addEventListener('click', closeMemSheet);
+  memSheet.addEventListener('click', function(e){ if (e.target === memSheet) closeMemSheet(); });
+  document.addEventListener('keydown', function(e){
+    if (memSheet.hidden) return;
+    if (e.key === 'Escape') closeMemSheet();
+  });
+  memForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    var k = memDate.value;
+    var t = memTitle.value.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) { setMemStatus('Chọn ngày trước đã.', true); return; }
+    if (!t) { setMemStatus('Đặt tên kỷ niệm nhé.', true); return; }
+    if (MEM_LIST.some(function(m){ return m.date === k && m.title === t; })) {
+      setMemStatus('Kỷ niệm này đã có rồi.', true);
+      return;
+    }
+    setMemStatus('Đang lưu…');
+    saveMemories(
+      MEM_LIST.concat([{ date: k, title: t, note: memNote.value.trim() }]),
+      function(ok, msg){
+        if (ok) {
+          closeMemSheet();
+        } else {
+          setMemStatus(msg, true);
+        }
+      }
+    );
+  });
+
   function loadDrive(){
     if (!CFG.UPLOAD_URL) return;
     fetch(CFG.UPLOAD_URL, { cache: 'no-store' })
@@ -863,6 +1068,12 @@
         renderStrip();
         renderGrid();
         renderKyniem();
+        // file kỷ niệm thêm từ trang (nếu có) — lấy bản mới nhất
+        memFiles = (list || []).filter(function(f){
+          return f.name.indexOf('__memories') === 0;
+        });
+        memFiles.sort(function(a, b){ return a.name < b.name ? 1 : -1; });
+        if (memFiles.length) loadMemoriesFile(memFiles[0]);
       })
       .catch(function(){ /* chưa kết nối được — trang vẫn xem được bằng ảnh tĩnh */ });
   }
@@ -970,6 +1181,7 @@
 
   /* ================= khởi động ================= */
   renderCal();
+  renderMsList();
   renderStrip();
   renderGrid();
   renderKyniem();
