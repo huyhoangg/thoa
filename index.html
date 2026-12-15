@@ -146,6 +146,8 @@
   .cal .day{background:var(--card);border:1px solid var(--line);cursor:pointer;color:var(--ink);transition:border-color .15s,background .15s;}
   .cal .day:hover{border-color:#fbcfe8;background:var(--tint);}
   .cal .day .p-dot{width:5px;height:5px;border-radius:50%;background:var(--pink);}
+  .cal .day.is-23{background:var(--tint);border-color:#fbcfe8;color:var(--pink-deep);}
+  .cal .day.is-23 .p-heart svg{width:10px;height:10px;fill:var(--pink);display:block;}
   .cal .day.has-mem{background:var(--pink);border-color:var(--pink);color:#fff;}
   .cal .day.has-mem .p-dot{background:#fff;}
   .cal .day.today{border:2px solid var(--pink);color:var(--pink-deep);}
@@ -834,10 +836,15 @@
       var k = view.y + '-' + pad(view.m + 1) + '-' + pad(i);
       var isToday = i === now.getDate() && view.m === now.getMonth() && view.y === now.getFullYear();
       var n = (drive.byDate[k] || []).length;
-      var cls = 'day' + (isToday ? ' today' : '') + (MEMORIES[k] ? ' has-mem' : '');
-      var inner = '<span>' + i + '</span>' + (n || MEMORIES[k] ? '<span class="p-dot" aria-hidden="true"></span>' : '');
+      var mem = MEMORIES[k];
+      var is23 = i === 23;
+      var cls = 'day' + (isToday ? ' today' : '') + (mem ? ' has-mem' : '') + (is23 ? ' is-23' : '');
+      var inner = '<span>' + i + '</span>';
+      if (mem || n) inner += '<span class="p-dot" aria-hidden="true"></span>';
+      else if (is23) inner += '<span class="p-heart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>';
       var label = 'Ngày ' + i + ' tháng ' + (view.m + 1) + ' năm ' + view.y
-                + (n ? ', có ' + n + ' ảnh' : '') + (MEMORIES[k] ? ', ngày kỷ niệm' : '');
+                + (n ? ', có ' + n + ' ảnh' : '') + (mem ? ', ngày kỷ niệm' : '')
+                + (is23 && !mem ? ', ngày thương nhau hàng tháng' : '');
       html += '<button type="button" class="' + cls + '" data-date="' + k + '" aria-label="' + label + '">' + inner + '</button>';
     }
     var tail = (7 - (lead + total) % 7) % 7;
