@@ -183,8 +183,13 @@
   .tl-item .tl-note{font-size:14px;font-weight:500;color:var(--gray);margin-top:6px;}
   .tl-item .tl-side{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;background:var(--tint);color:var(--pink-deep);font-size:12px;font-weight:700;}
   .tl-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
-  .tl-photos .cell{border-radius:12px;overflow:hidden;aspect-ratio:1;background:#f3f4f6;border:0;padding:0;cursor:zoom-in;}
+  .tl-photos .cell{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:1;background:#f3f4f6;border:0;padding:0;cursor:zoom-in;}
   .tl-photos img,.tl-photos video{width:100%;height:100%;object-fit:cover;}
+  .tl-photos .cell .vid-mark{
+    position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;
+    background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;
+  }
+  .tl-photos .cell .vid-mark svg{width:12px;height:12px;fill:#fff;}
   .tl-empty{
     margin-top:12px;border:2px dashed #fbcfe8;border-radius:14px;
     padding:18px;text-align:center;font-size:14px;font-weight:500;color:var(--gray);
@@ -361,25 +366,7 @@
       <h1>Kỷ niệm</h1>
       <span class="sub">từ 23.05.2024</span>
     </div>
-    <div class="tl">
-      <div class="tl-item">
-        <h3>Ngày đầu tiên</h3>
-        <p class="tl-date">23.05.2024</p>
-        <div class="tl-empty">chưa có ảnh ngày này — dán vào tab Lịch nhé.</div>
-      </div>
-      <div class="tl-item">
-        <h3>Buổi chụp đầu tiên</h3>
-        <p class="tl-date">06.12.2026</p>
-        <p class="tl-note">một buổi tối chụp rất nhiều ảnh.</p>
-        <span class="tl-side" id="kyniem-612-count">7 ảnh · 2 video</span>
-        <div class="tl-photos" id="kyniem-612"></div>
-      </div>
-      <div class="tl-item soon">
-        <h3>1.000 ngày</h3>
-        <p class="tl-date" id="ms1000-date"></p>
-        <span class="tl-side" id="ms1000-side"></span>
-      </div>
-    </div>
+    <div class="tl" id="tl"></div>
   </section>
 
 </main>
@@ -468,6 +455,20 @@
   ];
   var PHOTOS = STATIC.slice();
 
+  /* ================= kỷ niệm & mốc (từ config.js) ================= */
+  var MEM_LIST = (CFG.MEMORIES && CFG.MEMORIES.length ? CFG.MEMORIES : [
+    { date: '2024-05-23', title: 'Ngày đầu tiên', note: '' },
+    { date: '2026-12-06', title: 'Buổi chụp đầu tiên', note: 'một buổi tối chụp rất nhiều ảnh.' }
+  ]).slice().sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  var MEMORIES = {};
+  MEM_LIST.forEach(function(m){ MEMORIES[m.date] = true; });
+
+  function esc(s){
+    return String(s).replace(/[&<>"]/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c];
+    });
+  }
+
   var START = new Date(2024, 4, 23); // 23.05.2024
   var now = new Date();
   var today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -543,24 +544,22 @@
     fill.style.width = Math.min(100, DAYS / 10) + '%';
   });
   demSub.innerHTML = 'còn <b>' + to1000.toLocaleString('vi-VN') + ' ngày</b> tới 1.000 ngày · ' + fmt(dkey(ms1000));
-
-  // mốc ở tab Kỷ niệm
-  document.getElementById('ms1000-date').textContent = fmt(dkey(ms1000));
-  document.getElementById('ms1000-side').textContent = 'còn ' + to1000 + ' ngày';
   var msNext100 = new Date(START.getTime() + next100 * 864e5);
 
   /* ================= danh sách kỷ niệm ở tab Đếm ngày ================= */
   (function(){
+    var todayKey = dkey(today0);
     var rows = [
-      { cls:'soon', t:'Kỷ niệm ' + next100.toLocaleString('vi-VN') + ' ngày', d:fmt(dkey(msNext100)), side:'còn ' + (next100 - DAYS) + ' ngày', href:'#kyniem' },
-      { cls:'past', t:'Buổi chụp đầu tiên', d:'06.12.2026 · 7 ảnh · 2 video', side:'xem', href:'#kyniem' },
-      { cls:'past', t:'Ngày đầu tiên', d:'23.05.2024', side:'xem', href:'#kyniem' }
+      { cls:'soon', t:'Kỷ niệm ' + next100.toLocaleString('vi-VN') + ' ngày', d:fmt(dkey(msNext100)), side:'còn ' + (next100 - DAYS) + ' ngày' }
     ];
+    MEM_LIST.filter(function(m){ return m.date <= todayKey; }).slice(-3).reverse().forEach(function(m){
+      rows.push({ cls:'past', t:m.title, d:fmt(m.date), side:'xem' });
+    });
     var html = '';
     rows.forEach(function(r){
-      html += '<li><a class="ms-row" href="' + r.href + '" data-tab="kyniem">'
+      html += '<li><a class="ms-row" href="#kyniem" data-tab="kyniem">'
         + '<span class="ms-dot ' + r.cls + '" aria-hidden="true"></span>'
-        + '<span class="ms-body"><span class="t">' + r.t + '</span><br><span class="d">' + r.d + '</span></span>'
+        + '<span class="ms-body"><span class="t">' + esc(r.t) + '</span><br><span class="d">' + r.d + '</span></span>'
         + '<span class="ms-side">' + r.side + '</span></a></li>';
     });
     document.getElementById('ms-list').innerHTML = html;
@@ -638,31 +637,54 @@
     document.getElementById('anh-count').textContent = PHOTOS.length + ' khoảnh khắc';
   }
 
-  /* ================= kỷ niệm 06.12 (tab Kỷ niệm) ================= */
+  /* ================= kỷ niệm (tab Kỷ niệm) ================= */
   function renderKyniem(){
-    var box = document.getElementById('kyniem-612');
-    box.innerHTML = '';
-    var items = PHOTOS.filter(function(p){ return p.date === MEM_DAY; });
-    items.forEach(function(p){
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'cell';
-      b.innerHTML = p.type === 'video'
-        ? '<video src="' + p.src + '" poster="' + (p.poster || '') + '" muted playsinline preload="metadata" aria-label="' + p.alt + '"></video>'
-        : '<img src="' + p.src + '" alt="' + p.alt + '" loading="lazy">';
-      if (p.type !== 'video' && p.drive) armRetry(b.querySelector('img'), p.src);
-      b.addEventListener('click', function(){ openMedia(p); });
-      box.appendChild(b);
+    var tl = document.getElementById('tl');
+    var todayKey = dkey(today0);
+    var html = '';
+    MEM_LIST.forEach(function(m){
+      var items = PHOTOS.filter(function(p){ return p.date === m.date; });
+      var nv = items.filter(function(p){ return p.type === 'video'; }).length;
+      var future = m.date > todayKey;
+      html += '<div class="tl-item' + (future ? ' soon' : '') + '">'
+        + '<h3>' + esc(m.title) + '</h3>'
+        + '<p class="tl-date">' + fmt(m.date) + '</p>'
+        + (m.note ? '<p class="tl-note">' + esc(m.note) + '</p>' : '')
+        + (items.length
+            ? '<span class="tl-side">' + (items.length - nv) + ' ảnh' + (nv ? ' · ' + nv + ' video' : '') + '</span>'
+              + '<div class="tl-photos" id="tl-ph-' + m.date + '"></div>'
+            : '<div class="tl-empty">chưa có ảnh ngày này — dán vào tab Lịch nhé.</div>')
+        + '</div>';
     });
-    var nv = items.filter(function(p){ return p.type === 'video'; }).length;
-    document.getElementById('kyniem-612-count').textContent =
-      (items.length - nv) + ' ảnh' + (nv ? ' · ' + nv + ' video' : '');
+    // mốc 1.000 ngày — tính tự động
+    html += '<div class="tl-item soon">'
+      + '<h3>1.000 ngày</h3>'
+      + '<p class="tl-date">' + fmt(dkey(ms1000)) + '</p>'
+      + '<span class="tl-side">còn ' + to1000.toLocaleString('vi-VN') + ' ngày</span>'
+      + '</div>';
+    tl.innerHTML = html;
+    // ghim ảnh vào từng kỷ niệm
+    MEM_LIST.forEach(function(m){
+      var box = document.getElementById('tl-ph-' + m.date);
+      if (!box) return;
+      PHOTOS.filter(function(p){ return p.date === m.date; }).forEach(function(p){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'cell';
+        b.innerHTML = p.type === 'video'
+          ? '<video src="' + p.src + '" poster="' + (p.poster || '') + '" muted playsinline preload="metadata" aria-label="' + p.alt + '"></video>'
+            + '<span class="vid-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>'
+          : '<img src="' + p.src + '" alt="' + p.alt + '" loading="lazy">';
+        if (p.type !== 'video' && p.drive) armRetry(b.querySelector('img'), p.src);
+        b.addEventListener('click', function(){ openMedia(p); });
+        box.appendChild(b);
+      });
+    });
   }
 
   /* ================= lịch + tờ dán ================= */
   var cal = document.getElementById('cal');
   var calTitle = document.getElementById('cal-title');
   var view = { y: now.getFullYear(), m: now.getMonth() };
-  var MEMORIES = { '2024-05-23': true, '2026-12-06': true };
 
   function renderCal(){
     calTitle.textContent = 'Tháng ' + (view.m + 1) + ' · ' + view.y;
