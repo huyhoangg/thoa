@@ -183,6 +183,20 @@
   .s-h .magnet{right:48px;background:var(--ink);}
   .shot video{aspect-ratio:inherit;}
 
+  /* ---------- đếm ngày ---------- */
+  .count-block{
+    border-top:1px solid var(--ink);
+    padding:clamp(40px,7vh,72px) clamp(20px,4vw,56px);
+    text-align:center;
+  }
+  .count-line{display:inline-flex;align-items:baseline;gap:14px;}
+  .count-line .num{
+    font-size:clamp(64px,10vw,120px);font-weight:800;letter-spacing:-.03em;line-height:1;
+    color:var(--red);font-variant-numeric:tabular-nums;
+  }
+  .count-sub{margin-top:10px;font-size:14px;letter-spacing:.04em;color:var(--gray-strong);}
+  .count-hand{margin-top:14px;font-size:clamp(21px,2.2vw,27px);color:var(--gray-strong);}
+
   /* ---------- today / footer ---------- */
   .today-block{
     border-top:1px solid var(--ink);
@@ -537,6 +551,17 @@
   </div>
 </section>
 
+<!-- ======= ĐẾM NGÀY BÊN NHAU ======= -->
+<section class="count-block" id="dem-ngay" data-spy="dem" aria-label="Đếm số ngày bên nhau từ 23.05.2024">
+  <p class="label" style="color:var(--gray-strong);">Từ 23.05.2024</p>
+  <p class="count-line">
+    <span class="num" id="so-ngay">—</span>
+    <span class="label" style="color:var(--red);">ngày<br>bên nhau</span>
+  </p>
+  <p class="count-sub" id="dem-sub"></p>
+  <p class="count-hand hand">mỗi ngày trôi qua là một ô lịch được khoanh thêm.</p>
+</section>
+
 <!-- ======= HÔM NAY ======= -->
 <section class="today-block" id="hom-nay" data-spy="kyniem" aria-label="Hôm nay">
   <p class="today-line">
@@ -573,6 +598,13 @@
       <svg class="tab-ring" viewBox="0 0 60 44" aria-hidden="true"><ellipse cx="30" cy="22" rx="27" ry="17" pathLength="100" transform="rotate(-2 30 22)"/></svg>
     </span>
     <span>Kỷ niệm</span>
+  </a>
+  <a class="tab" href="#dem-ngay" data-spy="dem">
+    <span class="tab-ic">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      <svg class="tab-ring" viewBox="0 0 60 44" aria-hidden="true"><ellipse cx="30" cy="22" rx="27" ry="17" pathLength="100" transform="rotate(3 30 22)"/></svg>
+    </span>
+    <span>Đếm ngày</span>
   </a>
 </nav>
 
@@ -644,10 +676,33 @@
       if (sec.classList.contains('tab')) return;
       map[sec.id] = sec.dataset.spy;
     });
-    var targets = document.querySelectorAll('.open, .band, .entry, .today-block');
+    var targets = document.querySelectorAll('.open, .band, .entry, .count-block, .today-block');
+    // Bấm tab (hoặc đổi hash) thì "ghim" tab đó active; scroll-spy chỉ chạy lại
+    // khi người dùng tự cuộn (chạm / lăn chuột). Không ghim thì 2 khối cuối
+    // trang (Đếm ngày, Hôm nay) đều ngắn, spy ghi đè mất tab vừa bấm.
+    var pinned = false;
+    function pinTab(key){
+      setActive(key);
+      pinned = true;
+    }
+    function unpin(){ pinned = false; }
+    tabs.forEach(function(t){
+      t.addEventListener('click', function(){ pinTab(t.dataset.spy); });
+    });
+    window.addEventListener('hashchange', function(){
+      var tab = document.querySelector('.tabbar .tab[href="' + location.hash + '"]');
+      if (tab) pinTab(tab.dataset.spy);
+    });
+    // Thao tác cuộn thủ công của người dùng → bỏ ghim, spy hoạt động lại.
+    window.addEventListener('touchstart', unpin, { passive: true });
+    window.addEventListener('wheel', unpin, { passive: true });
+    window.addEventListener('keydown', function(e){
+      if (['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key)) unpin();
+    });
     if (!('IntersectionObserver' in window)) return;
     var spy = new IntersectionObserver(function(entries){
       entries.forEach(function(en){
+        if (pinned) return;
         if (!en.isIntersecting) return;
         var key = map[en.target.id];
         if (key) setActive(key);
@@ -656,6 +711,7 @@
     targets.forEach(function(t){ spy.observe(t); });
     // Cuộn lên đầu trang về tab Lịch; phần cuối trang thuộc Kỷ niệm.
     window.addEventListener('scroll', function(){
+      if (pinned) return;
       if (window.scrollY < 40) setActive('lich');
       else if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 4) setActive('kyniem');
     }, { passive: true });
@@ -1022,6 +1078,32 @@
       };
       fr.onerror = function(){ setStatus('Không đọc được file ảnh.', true); };
       fr.readAsDataURL(f);
+    }
+
+    /* ---- đếm ngày bên nhau từ 23.05.2024 ---- */
+    var soNgay = document.getElementById('so-ngay');
+    var demSub = document.getElementById('dem-sub');
+    if (soNgay) {
+      var start = new Date(2024, 4, 23); // 23.05.2024
+      var today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var days = Math.round((today0 - start) / 864e5);
+      soNgay.textContent = days.toLocaleString('vi-VN');
+      // tách ra năm - tháng - ngày
+      var mm = (now.getFullYear() - 2024) * 12 + (now.getMonth() - 4);
+      if (now.getDate() < 23) mm--;
+      var dd = Math.round((today0 - new Date(2024, 4 + mm, 23)) / 864e5);
+      var yy = Math.floor(mm / 12); mm = mm % 12;
+      var parts = [];
+      if (yy) parts.push(yy + ' năm');
+      if (mm) parts.push(mm + ' tháng');
+      if (dd || !parts.length) parts.push(dd + ' ngày');
+      // mốc kỷ niệm tròn 100 ngày tiếp theo
+      var next = (Math.floor(days / 100) + 1) * 100;
+      var msDay = new Date(start.getTime() + next * 864e5);
+      demSub.textContent = parts.join(' · ')
+        + ' — kỷ niệm ' + next.toLocaleString('vi-VN') + ' ngày: '
+        + pad(msDay.getDate()) + '.' + pad(msDay.getMonth() + 1) + '.' + msDay.getFullYear()
+        + ' (còn ' + (next - days) + ' ngày)';
     }
 
     /* ---- "Hôm nay" ở cuối trang luôn đúng ngày ---- */
