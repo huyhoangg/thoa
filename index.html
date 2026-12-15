@@ -997,18 +997,21 @@
     memStatus.textContent = msg || '';
     memStatus.classList.toggle('is-err', !!isErr);
   }
-  document.getElementById('ms-add').addEventListener('click', function(){
-    if (memSheet.hidden) {
-      memLastFocus = document.activeElement;
-      memDate.value = dkey(today0);
-      memTitle.value = '';
-      memNote.value = '';
-      setMemStatus('');
-      memSheet.hidden = false;
-      requestAnimationFrame(function(){ memSheet.classList.add('is-open'); });
-      document.body.style.overflow = 'hidden';
-      memTitle.focus({ preventScroll: true });
-    }
+  function openMemSheet(){
+    if (!memSheet.hidden) return;
+    memLastFocus = document.activeElement;
+    memDate.value = dkey(today0);
+    memTitle.value = '';
+    memNote.value = '';
+    setMemStatus('');
+    memSheet.hidden = false;
+    memSheet.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    memTitle.focus({ preventScroll: true });
+  }
+  // delegation: nút ＋ dù được render lại bao nhiêu lần vẫn hoạt động
+  document.addEventListener('click', function(e){
+    if (e.target.closest('#ms-add')) openMemSheet();
   });
   function closeMemSheet(){
     memSheet.classList.remove('is-open');
