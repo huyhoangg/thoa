@@ -461,6 +461,8 @@
       <p class="ds-status" role="status"></p>
     </div>
   </div>
+</div>
+
 <!-- ================= TỜ THÊM KỶ NIỆM ================= -->
 <div class="daysheet" id="memsheet" role="dialog" aria-modal="true" aria-label="Thêm kỷ niệm" hidden>
   <div class="ds-card" tabindex="-1">
@@ -490,7 +492,6 @@
       </div>
     </form>
   </div>
-</div>
 </div>
 </div>
 <script src="config.js"></script>
@@ -524,10 +525,10 @@
   var MEMORIES = {};
   MEM_LIST.forEach(function(m){ MEMORIES[m.date] = true; });
 
-  // Kỷ niệm thêm từ trang được lưu thành file __memories-*.js trên Drive.
-  // config.js chỉ là danh sách ban đầu khi Drive chưa có gì.
-  var memFiles = [];          // các file kỷ niệm tìm thấy trên Drive
-  var memFromDrive = false;   // đã nạp thành công danh sách từ Drive chưa
+  // Kỷ niệm thêm từ trang được lưu thành file __memories.json trên Drive qua Apps Script.
+  // Cần Apps Script bản mới (doGet trả kèm "memories") — xem SETUP.md.
+  // config.js chỉ là danh sách ban đầu khi Apps Script chưa có dữ liệu.
+  var memNewApi = false;      // Apps Script đã hỗ trợ lưu kỷ niệm chưa
 
   function sortByDate(list){
     return list.slice().sort(function(a, b){ return a.date < b.date ? -1 : 1; });
@@ -544,41 +545,23 @@
     renderMsList();
     renderKyniem();
   }
-  // Nạp danh sách kỷ niệm từ file trên Drive qua thẻ <script> (không vướng CORS)
-  function loadMemoriesFile(f){
-    var s = document.createElement('script');
-    s.src = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(f.id)
-          + (f.rk ? '&resourcekey=' + encodeURIComponent(f.rk) : '')
-          + '&cb=' + Date.now();
-    s.onload = function(){
-      s.remove();
-      var arr = window.HT_DRIVE_MEMORIES;
-      if (Array.isArray(arr)) {
-        memFromDrive = true;
-        applyMemories(arr);
-      }
-    };
-    s.onerror = function(){ s.remove(); };
-    document.head.appendChild(s);
-  }
   function saveMemories(next, done){
     if (!CFG.UPLOAD_URL || !CFG.UPLOAD_KEY) {
       done(false, 'Chưa kết nối Google Drive — xem SETUP.md để bật tính năng này.');
       return;
     }
-    if (memFiles.length && !memFromDrive) {
-      done(false, 'Chưa tải được kỷ niệm đã lưu — thử tải lại trang để tránh mất dữ liệu.');
+    if (!memNewApi) {
+      done(false, 'Cần cập nhật Apps Script để lưu kỷ niệm — xem SETUP.md mục "Kỷ niệm thêm từ trang".');
       return;
     }
-    var payload = 'window.HT_DRIVE_MEMORIES=' + JSON.stringify(sortByDate(next)) + ';';
     fetch(CFG.UPLOAD_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         key: CFG.UPLOAD_KEY,
-        name: '__memories-' + Date.now() + '.js',
-        type: 'text/javascript',
-        data: btoa(unescape(encodeURIComponent(payload)))
+        name: '__memories.json',
+        type: 'application/json',
+        data: btoa(unescape(encodeURIComponent(JSON.stringify(sortByDate(next)))))
       })
     }).then(function(r){ return r.json(); }).then(function(res){
       if (!res || !res.ok) throw new Error((res && res.error) || 'lỗi không rõ');
@@ -1054,9 +1037,10 @@
     if (!CFG.UPLOAD_URL) return;
     fetch(CFG.UPLOAD_URL, { cache: 'no-store' })
       .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(list){
+      .then(function(data){
+        var files = Array.isArray(data) ? data : (data.files || []);
         var by = {};
-        (list || []).forEach(function(f){
+        files.forEach(function(f){
           if (String(f.type || '').indexOf('image/') !== 0) return;
           if (!f.date) return;
           (by[f.date] = by[f.date] || []).push(f);
@@ -1071,12 +1055,11 @@
         renderStrip();
         renderGrid();
         renderKyniem();
-        // file kỷ niệm thêm từ trang (nếu có) — lấy bản mới nhất
-        memFiles = (list || []).filter(function(f){
-          return f.name.indexOf('__memories') === 0;
-        });
-        memFiles.sort(function(a, b){ return a.name < b.name ? 1 : -1; });
-        if (memFiles.length) loadMemoriesFile(memFiles[0]);
+        // Apps Script bản mới trả kèm danh sách kỷ niệm
+        if (!Array.isArray(data) && Array.isArray(data.memories)) {
+          memNewApi = true;
+          applyMemories(data.memories);
+        }
       })
       .catch(function(){ /* chưa kết nối được — trang vẫn xem được bằng ảnh tĩnh */ });
   }
