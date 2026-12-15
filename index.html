@@ -102,6 +102,7 @@
     background:none;border:0;padding:0;text-align:left;cursor:zoom-in;border-radius:16px;
   }
   .ph-card .ph{
+    position:relative;
     width:120px;height:120px;border-radius:16px;overflow:hidden;background:#f3f4f6;
     box-shadow:var(--shadow-card);
   }
@@ -162,11 +163,16 @@
     background:rgba(17,24,39,.62);color:#fff;font-size:11px;font-weight:600;
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
   }
-  .grid .cell .vid-mark{
-    position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;
+  .grid .cell .vid-mark,
+  .ph-card .ph .vid-mark,
+  .tl-photos .cell .vid-mark{
+    position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;
     background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;
+    pointer-events:none;
   }
-  .grid .cell .vid-mark svg{width:13px;height:13px;fill:#fff;}
+  .grid .cell .vid-mark svg,
+  .ph-card .ph .vid-mark svg,
+  .tl-photos .cell .vid-mark svg{width:13px;height:13px;fill:#fff;}
 
   /* ---------- kỷ niệm ---------- */
   .tl{position:relative;padding-left:26px;}
@@ -185,11 +191,6 @@
   .tl-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
   .tl-photos .cell{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:1;background:#f3f4f6;border:0;padding:0;cursor:zoom-in;}
   .tl-photos img,.tl-photos video{width:100%;height:100%;object-fit:cover;}
-  .tl-photos .cell .vid-mark{
-    position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;
-    background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;
-  }
-  .tl-photos .cell .vid-mark svg{width:12px;height:12px;fill:#fff;}
   .tl-empty{
     margin-top:12px;border:2px dashed #fbcfe8;border-radius:14px;
     padding:18px;text-align:center;font-size:14px;font-weight:500;color:var(--gray);
@@ -227,14 +228,17 @@
   .lb-img{max-width:92vw;max-height:74vh;object-fit:contain;border-radius:12px;box-shadow:var(--shadow-float);will-change:transform;}
   .lb-video{max-width:92vw;max-height:74vh;border-radius:12px;background:#000;box-shadow:var(--shadow-float);will-change:transform;outline:none;}
   .lb-count{color:rgba(255,255,255,.75);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;}
-  .lb-close,.lb-prev,.lb-next{
+  .lb-close,.lb-prev,.lb-next,.lb-del{
     position:absolute;border:0;background:rgba(255,255,255,.1);color:#fff;
     width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
     cursor:pointer;padding:0;transition:background .15s;
   }
-  .lb-close:hover,.lb-prev:hover,.lb-next:hover{background:rgba(255,255,255,.22);}
-  .lb-close svg,.lb-prev svg,.lb-next svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .lb-close:hover,.lb-prev:hover,.lb-next:hover,.lb-del:hover{background:rgba(255,255,255,.22);}
+  .lb-del{color:#fca5a5;}
+  .lb-close svg,.lb-prev svg,.lb-next svg,.lb-del svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .lb-close{top:calc(12px + env(safe-area-inset-top));right:12px;}
+  .lb-del{top:calc(12px + env(safe-area-inset-top));left:12px;}
+  .lb-del[hidden]{display:none;}
   .lb-prev{left:10px;top:50%;transform:translateY(-50%);}
   .lb-next{right:10px;top:50%;transform:translateY(-50%);}
   .lb-prev[disabled],.lb-next[disabled]{opacity:.25;cursor:default;}
@@ -431,6 +435,9 @@
   <button class="lb-close" type="button" aria-label="Đóng xem ảnh">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
+  <button class="lb-del" type="button" aria-label="Xoá ảnh này khỏi Drive" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0l1 13a1 1 0 0 0 1 .9h6a1 1 0 0 0 1-.9L18 7M10 11v6M14 11v6"/></svg>
+  </button>
   <button class="lb-prev" type="button" aria-label="Ảnh trước">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>
   </button>
@@ -512,8 +519,8 @@
     { src:'assets/photo5.jpg', date:MEM_DAY, type:'image', alt:'Hoàng và Thoa chụp trước rèm nâu, ngày 06.12.2026' },
     { src:'assets/photo6.jpg', date:MEM_DAY, type:'image', alt:'Hoàng và Thoa chụp trước rèm nâu, ngày 06.12.2026' },
     { src:'assets/photo7.jpg', date:MEM_DAY, type:'image', alt:'Hoàng và Thoa chụp trước rèm nâu, ngày 06.12.2026' },
-    { src:'assets/video1.mp4', date:MEM_DAY, type:'video', poster:'assets/photo4.jpg', alt:'Video 1, quay ngày 06.12.2026' },
-    { src:'assets/video2.mp4', date:MEM_DAY, type:'video', poster:'assets/photo7.jpg', alt:'Video 2, quay ngày 06.12.2026' }
+    { src:'assets/video1.mp4', date:MEM_DAY, type:'video', alt:'Video 1, quay ngày 06.12.2026' },
+    { src:'assets/video2.mp4', date:MEM_DAY, type:'video', alt:'Video 2, quay ngày 06.12.2026' }
   ];
   var PHOTOS = STATIC.slice();
 
@@ -694,10 +701,10 @@
     var keys = Object.keys(drive.byDate).sort().reverse();
     keys.forEach(function(k){
       drive.byDate[k].forEach(function(f){
-        PHOTOS.push({ src:thumb(f,'w800'), full:thumb(f,'w1600'), date:k, type:'image', alt:'Ảnh — ' + human(k), drive:true });
+        PHOTOS.push({ src:thumb(f,'w800'), full:thumb(f,'w1600'), date:k, type:'image', alt:'Ảnh — ' + human(k), drive:true, id:f.id });
       });
     });
-    PHOTOS.sort(function(a, b){ return a.date < b.date ? 1 : -1; });
+    PHOTOS.sort(function(a, b){ return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
   }
 
   /* ================= hàng ảnh mới (tab Đếm ngày) ================= */
@@ -709,6 +716,7 @@
       b.type = 'button'; b.className = 'ph-card';
       var inner = p.type === 'video'
         ? '<video src="' + p.src + '" poster="' + (p.poster || '') + '" muted playsinline preload="metadata" aria-label="' + p.alt + '"></video>'
+          + '<span class="vid-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>'
         : '<img src="' + p.src + '" alt="' + p.alt + '" loading="lazy">';
       b.innerHTML = '<span class="ph">' + inner + '</span><span class="cap">' + fmt(p.date) + '</span>';
       if (!p.type || p.type === 'image') {
@@ -722,7 +730,9 @@
   function openMedia(p){
     var idx = PHOTOS.indexOf(p);
     var list = PHOTOS.map(function(g){
-      return { src: g.type === 'video' ? (g.poster || g.src) : (g.full || g.src), alt: g.alt, video: g.type === 'video', vs: g.type === 'video' ? g.src : null };
+      return { src: g.type === 'video' ? (g.poster || '') : (g.full || g.src), alt: g.alt,
+               video: g.type === 'video', vs: g.type === 'video' ? g.src : null,
+               driveId: g.drive ? g.id : null, date: g.date };
     });
     window.htLightbox.open(list, Math.max(0, idx));
   }
@@ -874,7 +884,7 @@
       armRetry(im, im.src);
       im.addEventListener('click', function(){
         var list = items.map(function(g){
-          return { src: thumb(g, 'w1600'), alt: 'Ảnh — ' + human(curKey) };
+          return { src: thumb(g, 'w1600'), alt: 'Ảnh — ' + human(curKey), driveId: g.id, date: curKey };
         });
         window.htLightbox.open(list, i);
       });
@@ -1073,6 +1083,41 @@
   var btnPrev = box.querySelector('.lb-prev');
   var btnNext = box.querySelector('.lb-next');
   var items = [], idx = 0, lastFocusLb = null;
+  var btnDel = box.querySelector('.lb-del');
+
+  function removeEverywhere(id){
+    Object.keys(drive.byDate).forEach(function(k){
+      drive.byDate[k] = drive.byDate[k].filter(function(f){ return f.id !== id; });
+      if (!drive.byDate[k].length) delete drive.byDate[k];
+    });
+    rebuildPhotos();
+    renderCal();
+    renderSheet();
+    renderStrip();
+    renderGrid();
+    renderKyniem();
+  }
+  btnDel.addEventListener('click', function(){
+    var it = items[idx];
+    if (!it || !it.driveId) return;
+    if (!window.confirm('Xoá ảnh này khỏi Drive? Không thể hoàn tác.')) return;
+    btnDel.disabled = true;
+    fetch(CFG.UPLOAD_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ key: CFG.UPLOAD_KEY, action: 'delete', id: it.driveId })
+    }).then(function(r){ return r.json(); }).then(function(res){
+      btnDel.disabled = false;
+      if (!res || !res.ok) throw new Error((res && res.error) || 'lỗi không rõ');
+      removeEverywhere(it.driveId);
+      items.splice(idx, 1);
+      if (!items.length) { closeLb(); return; }
+      if (idx >= items.length) idx = items.length - 1;
+      renderLb();
+    }).catch(function(err){
+      window.alert('Không xoá được — thử lại nhé. (' + err.message + ')');
+    });
+  });
 
   // ảnh full của Drive đôi khi lỗi như thumbnail — thử lại vài lần
   img.addEventListener('error', function(){
@@ -1090,6 +1135,7 @@
     count.textContent = (idx + 1) + ' / ' + items.length;
     btnPrev.disabled = idx === 0;
     btnNext.disabled = idx === items.length - 1;
+    btnDel.hidden = !it.driveId;
     img.style.transform = ''; img.style.opacity = '';
     vid.style.transform = ''; vid.style.opacity = '';
     if (it.video) {
