@@ -313,6 +313,9 @@
   .ds-mem:hover{background:#fce7f3;}
   .ds-mem svg{width:14px;height:14px;fill:currentColor;}
   .ds-mem[hidden]{display:none;}
+  .ds-mem-del{background:#fff;color:var(--gray);border-color:var(--line);}
+  .ds-mem-del:hover{background:#fef2f2;color:#dc2626;border-color:#fecaca;}
+  .ds-mem-del svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 
   /* ---------- nút thêm kỷ niệm ---------- */
   .view-head .ms-add{margin-left:auto;align-self:center;}
@@ -488,6 +491,10 @@
       <button class="ds-mem" type="button" id="ds-to-mem" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
         Thêm vào Kỷ niệm
+      </button>
+      <button class="ds-mem ds-mem-del" type="button" id="ds-del-mem" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0l1 13a1 1 0 0 0 1 .9h6a1 1 0 0 0 1-.9L18 7M10 11v6M14 11v6"/></svg>
+        Xoá kỷ niệm này
       </button>
       <input type="file" id="ds-file" accept="image/*" multiple hidden>
       <p class="ds-status" role="status"></p>
@@ -897,6 +904,7 @@
   var dsAdd = document.getElementById('ds-add');
   var dsFile = document.getElementById('ds-file');
   var dsMem = document.getElementById('ds-to-mem');
+  var dsDelMem = document.getElementById('ds-del-mem');
   var curKey = null, lastFocus = null;
 
   function setStatus(msg, isErr){
@@ -950,6 +958,8 @@
     dsCount.textContent = items.length ? items.length + ' ảnh' : 'Chưa có ảnh';
     // ngày đã có ảnh mà chưa nằm trong Kỷ niệm → gợi ý thêm
     dsMem.hidden = !(items.length && !MEMORIES[curKey]);
+    // ngày đang là kỷ niệm → nút xoá kỷ niệm
+    dsDelMem.hidden = !MEMORIES[curKey];
   }
   function openSheet(k){
     curKey = k;
@@ -985,6 +995,20 @@
     var k = curKey;
     closeSheet();
     openMemSheet(k);
+  });
+  dsDelMem.addEventListener('click', function(){
+    var k = curKey;
+    var m = MEM_LIST.filter(function(x){ return x.date === k; })[0];
+    if (!m) return;
+    if (!window.confirm('Xoá kỷ niệm "' + m.title + '" khỏi danh sách? Ảnh dán trong ngày vẫn giữ nguyên.')) return;
+    saveMemories(
+      MEM_LIST.filter(function(x){ return x.date !== k; }),
+      function(ok, msg){
+        if (ok) setStatus('Đã xoá kỷ niệm — ảnh của ngày này vẫn còn.', false);
+        else setStatus(msg, true);
+        renderSheet();
+      }
+    );
   });
   dsAdd.addEventListener('click', function(){
     if (!CFG.UPLOAD_URL || !CFG.UPLOAD_KEY) {
