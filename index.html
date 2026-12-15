@@ -296,6 +296,14 @@
   .ds-add svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
   .ds-status{font-size:12px;font-weight:500;color:var(--gray);}
   .ds-status.is-err{color:var(--pink-deep);}
+  .ds-mem{
+    display:inline-flex;align-items:center;gap:7px;border:1px solid #fbcfe8;cursor:pointer;
+    background:var(--tint);color:var(--pink-deep);font-size:13px;font-weight:700;
+    padding:12px 16px;border-radius:14px;transition:background .15s;
+  }
+  .ds-mem:hover{background:#fce7f3;}
+  .ds-mem svg{width:14px;height:14px;fill:currentColor;}
+  .ds-mem[hidden]{display:none;}
 
   /* ---------- nút thêm kỷ niệm ---------- */
   .view-head .ms-add{margin-left:auto;align-self:center;}
@@ -467,6 +475,10 @@
       <button class="ds-add" type="button" id="ds-add">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         Dán ảnh vào ngày này
+      </button>
+      <button class="ds-mem" type="button" id="ds-to-mem" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        Thêm vào Kỷ niệm
       </button>
       <input type="file" id="ds-file" accept="image/*" multiple hidden>
       <p class="ds-status" role="status"></p>
@@ -875,6 +887,7 @@
   var dsCard = sheet.querySelector('.ds-card');
   var dsAdd = document.getElementById('ds-add');
   var dsFile = document.getElementById('ds-file');
+  var dsMem = document.getElementById('ds-to-mem');
   var curKey = null, lastFocus = null;
 
   function setStatus(msg, isErr){
@@ -884,8 +897,7 @@
   function renderSheet(){
     if (!curKey) return;
     var items = drive.byDate[curKey] || [];
-    dsGrid.innerHTML = '';
-    items.forEach(function(f, i){
+    dsGrid.innerHTML = '';    items.forEach(function(f, i){
       var im = document.createElement('img');
       im.src = thumb(f, 'w600');
       im.alt = 'Ảnh ' + (i + 1) + ' — ' + human(curKey);
@@ -902,6 +914,8 @@
     dsGrid.hidden = !items.length;
     dsEmpty.hidden = !!items.length;
     dsCount.textContent = items.length ? items.length + ' ảnh' : 'Chưa có ảnh';
+    // ngày đã có ảnh mà chưa nằm trong Kỷ niệm → gợi ý thêm
+    dsMem.hidden = !(items.length && !MEMORIES[curKey]);
   }
   function openSheet(k){
     curKey = k;
@@ -933,6 +947,11 @@
   });
 
   /* ---- dán ảnh lên ngày đang mở ---- */
+  dsMem.addEventListener('click', function(){
+    var k = curKey;
+    closeSheet();
+    openMemSheet(k);
+  });
   dsAdd.addEventListener('click', function(){
     if (!CFG.UPLOAD_URL || !CFG.UPLOAD_KEY) {
       setStatus('Chưa kết nối Google Drive — xem SETUP.md để bật tính năng này.', true);
@@ -1004,10 +1023,10 @@
     memStatus.textContent = msg || '';
     memStatus.classList.toggle('is-err', !!isErr);
   }
-  function openMemSheet(){
+  function openMemSheet(dateKey){
     if (!memSheet.hidden) return;
     memLastFocus = document.activeElement;
-    memDate.value = dkey(today0);
+    memDate.value = dateKey || dkey(today0);
     memTitle.value = '';
     memNote.value = '';
     setMemStatus('');
@@ -1019,8 +1038,7 @@
   // delegation: nút ＋ dù được render lại bao nhiêu lần vẫn hoạt động
   document.addEventListener('click', function(e){
     if (e.target.closest('#ms-add')) openMemSheet();
-  });
-  function closeMemSheet(){
+  });  function closeMemSheet(){
     memSheet.classList.remove('is-open');
     document.body.style.overflow = '';
     var done = function(){ memSheet.hidden = true; };
