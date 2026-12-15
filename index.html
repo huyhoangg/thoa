@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Hoàng &amp; Thoa — Đếm ngày bên nhau</title>
 <meta name="description" content="Hoàng và Thoa bên nhau từ 23.05.2024 — đếm từng ngày, giữ từng khoảnh khắc.">
 <meta name="theme-color" content="#ffffff">
@@ -30,6 +30,7 @@
     font-family:'Be Vietnam Pro',sans-serif;
     line-height:1.5; -webkit-font-smoothing:antialiased;
     -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation; overflow-x:clip;
   }
   ::selection{background:rgba(236,72,153,.18);}
   :focus-visible{outline:2px solid var(--pink);outline-offset:2px;border-radius:8px;}
@@ -539,6 +540,11 @@
   'use strict';
   var CFG = window.HT_CONFIG || {};
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Chặn zoom bằng cử chỉ — iOS Safari bỏ qua user-scalable=no nên phải chặn sự kiện riêng
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+  document.addEventListener('gesturechange', function(e){ e.preventDefault(); });
+  document.addEventListener('dblclick', function(e){ e.preventDefault(); });
 
   /* ================= dữ liệu ảnh =================
      Ảnh thật 06.12.2026 kèm sẵn trong repo + ảnh dán từ Drive. */
